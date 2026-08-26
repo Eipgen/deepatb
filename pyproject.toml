@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deepatb"
+version = "0.1.0"
+description = "Data preparation and analytic-force utilities for DeePaTB"
+requires-python = ">=3.9"
+dependencies = [
+  "numpy>=1.26,<2",
+  "torch>=2.2",
+]
+
+[tool.setuptools.packages.find]
+include = ["deepatb*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py39"
+
+[tool.ruff.lint]
+# The repository intentionally supports Python 3.9, so PEP 604 union syntax is
+# not available even though newer Ruff versions prefer it.
+ignore = ["UP006", "UP007", "UP035", "UP045"]
