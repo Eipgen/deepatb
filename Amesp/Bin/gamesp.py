@@ -1,7 +1,17 @@
 import os
 import sys
+from pathlib import Path
 
 import numpy as np
+
+# Keep the external-program adapter aligned with the strict parsers used by the
+# training-data pipeline.  The repository layout is stable for the bundled
+# Amesp adapter, while an installed ``deepatb`` package remains the fallback.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
+from deepatb.amesp import parse_cartesian_force, parse_energy
 
 # constants
 ANG2BOHR = 1.8897259886
@@ -19,31 +29,15 @@ ELEMENTS = [
 
 
 def _parse_energy(contents):
-    energy = 0.0
+    """Return the final Amesp energy and fail if the calculation is incomplete."""
 
-    for line in contents:
-        if line.startswith(" Final Energy"):
-            energy = float(line.split()[-1])
-            break
-
-    return energy
+    return parse_energy(contents)
 
 
 def _parse_force(contents, num_atoms):
-    force = np.zeros((num_atoms, 3))
+    """Return Amesp's physical Cartesian force without changing its sign."""
 
-    for (idx, line) in enumerate(contents):
-        if line.startswith(" Cartesian Force"):
-            _idx = idx + 1
-            _force = []
-            for j in range(1, num_atoms + 1):
-                arr = contents[_idx + j].split()
-                _force.append([float(x) for x in arr[1:]])
-
-            force = np.array(_force)
-            break
-
-    return force
+    return parse_cartesian_force(contents, num_atoms)
 
 
 def _parse_hessian(contents, num_atoms):
@@ -132,7 +126,7 @@ def _parse_dipole(contents):
 if __name__ == "__main__":
     # load Amesp template
     with open("template.aip", "r") as f:
-        contents = [line.strip() for line in f.readlines()]
+        contents = [line.strip() for line in f]
 
     # parse Gaussian args
     (layer, InputFile, OutputFile, MsgFile, FChkFile, MatElFile) = sys.argv[1:]
