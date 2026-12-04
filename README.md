@@ -27,11 +27,14 @@ pip install -e .
 pip install -r requirements.txt -i https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
 ```
 #### Step 2: Install modified DeePKS-kit
-cd deepks-kit
-```
+The modified `deepks-kit` fork is hosted separately at https://github.com/Eipgen/deepks-kit (default branch `addworkflow`):
+```bash
+git clone https://github.com/Eipgen/deepks-kit.git
 cd deepks-kit
 python setup.py install
 ```
+
+> **Note on element coverage:** The Python PySCF projection workflow (`deepatb/basis.py` and `03_get_aTB_decriptor.py`) currently includes AO basis parameters for `C, H, N, O, F, S, Cl`. For newer official Amesp builds supporting `deephf on`, descriptors can also be exported directly by Amesp (see below).
 
 ## Usage
 A complete example job for Qm7BT is provided in the job directory. Follow the steps below to run the workflow:
@@ -41,7 +44,7 @@ A complete example job for Qm7BT is provided in the job directory. Follow the st
 cd job/01_prepare
 
 # Generate Amesp input files (.aip) - charge and spin are set to 0 and 1 for all systems
-python 00_xyzaip.py
+python 00_xyztoaip.py
 
 # Run Amesp calculations - ensure all jobs complete successfully
 sh 01_run.sh
@@ -62,13 +65,18 @@ python 05_get_delta_force.py \
     --reference-dir reference_force \
     --reference-force-unit hartree/bohr
 ```
-#### Step 1: Train the model
+#### Step 2: Train the model
+
+`train_input.yaml` enables joint energy--force training (`force_factor: 0.1`) and requires `l_f_delta.npy` and `grad_vx.npy` in every system directory. For energy-only training (such as the QM7b-T example without force labels), pass `TRAIN_CONFIG=train_energy_input.yaml`.
 
 ```
 cd ../02_train  # Navigate to training directory
 
-# Start model training
+# Start joint energy+force model training (requires force labels)
 sh train.sh
+
+# Or run energy-only training (matching the QM7b-T paper/SI setup)
+TRAIN_CONFIG=train_energy_input.yaml bash train.sh
 
 # On this machine a GPU can be requested through Slurm. Activate the intended
 # GPU-enabled DeePaTB environment before running this command.
